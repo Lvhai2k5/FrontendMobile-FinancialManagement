@@ -49,9 +49,11 @@ void main() {
       content: 'Ăn sáng',
       amount: 42000,
       type: TransactionType.expense,
+      rawData: 'OCR hóa đơn gốc',
     );
     expect(result.queued, isTrue);
     expect(provider.pending.single.content, 'Ăn sáng');
+    expect(provider.pending.single.payload['rawData'], 'OCR hóa đơn gốc');
 
     final reopened = TransactionProvider(api: api);
     await reopened.setSession(2);

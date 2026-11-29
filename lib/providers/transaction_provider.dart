@@ -202,6 +202,7 @@ class TransactionProvider with ChangeNotifier {
     required String content,
     required double amount,
     required TransactionType type,
+    String? rawData,
   }) async {
     if (syncing) {
       return (
@@ -230,6 +231,7 @@ class TransactionProvider with ChangeNotifier {
         content: content,
         amount: amount,
         type: type,
+        rawData: rawData,
       );
       await _persist(personId, [..._pending, item], session);
       savedLocally = true;

@@ -3,6 +3,7 @@ import 'package:flutter/services.dart';
 import 'package:provider/provider.dart';
 
 import '../../config/theme.dart';
+import '../../models/family_model.dart';
 import '../../providers/family_provider.dart';
 import '../../providers/transaction_provider.dart';
 import '../../routes/app_routes.dart';
@@ -58,8 +59,14 @@ Future<void> promptJoinFamily(BuildContext context) async {
 }
 
 /// Biểu mẫu thêm danh mục (hũ) tài chính — chỉ Chủ hộ gọi được (Backend kiểm tra).
-Future<void> promptCreateCategory(BuildContext context, int familyId) async {
+Future<void> promptCreateCategory(
+  BuildContext context,
+  int familyId, {
+  String? initialName,
+  ValueChanged<int>? onCreated,
+}) async {
   final name = TextEditingController();
+  name.text = initialName ?? '';
   final balance = TextEditingController();
   final warning = TextEditingController();
   final emergency = TextEditingController();
@@ -257,15 +264,27 @@ Future<void> promptCreateCategory(BuildContext context, int familyId) async {
     showSnack(context, 'Vui lòng nhập tên và định mức hợp lệ.', error: true);
     return;
   }
-  final error = await context.read<FamilyProvider>().createCategory(
-        familyId,
-        name: name.text.trim(),
-        initialBalance: initial,
-        amountOfWarning: parse(warning) ?? initial * 0.8,
-        amountOfEmergency: parse(emergency) ?? initial,
-        amountOfApproval: parse(approval) ?? 0,
-      );
+  final familyProvider = context.read<FamilyProvider>();
+  final error = await familyProvider.createCategory(
+    familyId,
+    name: name.text.trim(),
+    initialBalance: initial,
+    amountOfWarning: parse(warning) ?? initial * 0.8,
+    amountOfEmergency: parse(emergency) ?? initial,
+    amountOfApproval: parse(approval) ?? 0,
+  );
   if (!context.mounted) return;
+  if (error == null && onCreated != null) {
+    final normalizedName = name.text.trim().toLowerCase();
+    final detail = familyProvider.detail(familyId);
+    for (final category in detail?.categories ?? const []) {
+      if (category.name.trim().toLowerCase() == normalizedName &&
+          category.status == CategoryStatus.active) {
+        onCreated(category.financialCategoryId);
+        break;
+      }
+    }
+  }
   showSnack(context, error ?? 'Đã thêm danh mục.', error: error != null);
 }
 

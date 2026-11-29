@@ -169,7 +169,11 @@ class _TransactionListTabState extends State<TransactionListTab> {
                       fill: HomeTabColors.wheatTint,
                       ink: HomeTabColors.amber,
                       title: 'Quét hoá đơn',
-                      onTap: () => _showComingSoon('Quét hoá đơn AI'),
+                      onTap: () => Navigator.of(context).pushNamed(
+                        AppRoutes.transactionReceipt,
+                        arguments:
+                            context.read<FamilyProvider>().selectedFamilyId,
+                      ),
                     ),
                     _MethodCard(
                       icon: Icons.mic_none,
