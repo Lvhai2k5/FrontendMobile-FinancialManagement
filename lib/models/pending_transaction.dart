@@ -11,6 +11,7 @@ class PendingTransaction {
     required String content,
     required double amount,
     required TransactionType type,
+    String? rawData,
   }) {
     final random = Random.secure();
     final bytes = List.generate(16, (_) => random.nextInt(256));
@@ -27,6 +28,7 @@ class PendingTransaction {
       'amount': amount,
       'transactionType': type == TransactionType.income ? 'INCOME' : 'EXPENSE',
       'occurredAt': DateTime.now().toIso8601String(),
+      if (rawData != null && rawData.isNotEmpty) 'rawData': rawData,
     });
   }
 

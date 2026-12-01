@@ -51,6 +51,8 @@ dependencies:
   speech_to_text: ^7.4.0
   # Quét đồ vật: chụp/chọn ảnh rồi nén trước khi gửi Backend nhận diện
   image_picker: ^1.1.2
+  # Chụp/chọn ảnh hóa đơn để gửi OCR.
+  http_parser: ^4.1.2
 
 dev_dependencies:
   flutter_test:

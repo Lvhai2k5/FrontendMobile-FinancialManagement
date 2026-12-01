@@ -14,6 +14,7 @@ import '../screens/register/register_screen.dart';
 import '../screens/reset_password/reset_password_screen.dart';
 import '../screens/transaction/transaction_detail_screen.dart';
 import '../screens/transaction/transaction_form_screen.dart';
+import '../screens/transaction/transaction_receipt_screen.dart';
 import '../screens/transaction/transaction_list_tab.dart';
 import '../screens/transaction/transaction_scan_screen.dart';
 import '../screens/transaction/transaction_voice_screen.dart';
@@ -42,6 +43,7 @@ class AppRoutes {
   static const String transactionFormPrefilled = '/transaction-form-prefilled';
   static const String transactionVoice = '/transaction-voice';
   static const String transactionScan = '/transaction-scan';
+  static const String transactionReceipt = '/transaction-receipt';
   static const String familyTransactions = '/family-transactions';
   static const String transactionDetail = '/transaction-detail';
   static const String editProfile = '/edit-profile';
@@ -103,7 +105,15 @@ class AppRoutes {
         final args = settings.arguments as TransactionFormArgs;
         return MaterialPageRoute(
           builder: (_) => TransactionFormScreen(
-              familyId: args.familyId, prefill: args.prefill),
+              familyId: args.familyId,
+              prefill: args.prefill,
+              receiptPrefill: args.receiptPrefill,
+              receiptImageBytes: args.receiptImageBytes),
+        );
+      case transactionReceipt:
+        return MaterialPageRoute(
+          builder: (_) =>
+              TransactionReceiptScreen(familyId: settings.arguments as int?),
         );
       case transactionVoice:
         return MaterialPageRoute(

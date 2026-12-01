@@ -48,8 +48,8 @@
 	<key>NSSpeechRecognitionUsageDescription</key>
 	<string>FinNest nhận diện giọng nói để điền sẵn giao dịch cho bạn xác nhận.</string>
 	<key>NSCameraUsageDescription</key>
-	<string>FinNest dùng camera để chụp đồ vật cần ghi chi tiêu.</string>
+	<string>FinNest dùng camera để chụp hóa đơn hoặc đồ vật cần ghi chi tiêu.</string>
 	<key>NSPhotoLibraryUsageDescription</key>
-	<string>FinNest cần chọn ảnh đồ vật từ thư viện để nhận diện.</string>
+	<string>FinNest dùng ảnh hóa đơn hoặc đồ vật bạn chọn để điền gợi ý giao dịch.</string>
 </dict>
 </plist>
