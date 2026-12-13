@@ -163,7 +163,7 @@ void main() {
         .load();
   });
 
-  testWidgets('Hồ sơ kiểm tra dữ liệu và ở lại màn chỉnh sửa sau khi lưu',
+  testWidgets('Hồ sơ kiểm tra dữ liệu và đóng màn chỉnh sửa sau khi lưu',
       (tester) async {
     final user = User()
       ..user = const UserModel(
@@ -210,7 +210,7 @@ void main() {
     await tester.tap(save);
     await tester.pumpAndSettle();
     expect(user.saved, isNull);
-    expect(find.textContaining('Nhập họ tên bằng chữ'), findsOneWidget);
+    expect(find.textContaining('Nhập họ tên bằng chữ'), findsWidgets);
     expect(find.textContaining('Số điện thoại cần đúng'), findsOneWidget);
 
     await tester.enterText(fields.at(0), 'Nguyễn An');
@@ -219,8 +219,8 @@ void main() {
     await tester.tap(save);
     await tester.pumpAndSettle();
     expect(user.saved, (name: 'Nguyễn An', phone: '0912345678'));
-    expect(find.byType(EditProfileScreen), findsOneWidget);
-    expect(find.text('Đã lưu thay đổi.'), findsOneWidget);
+    expect(find.byType(EditProfileScreen), findsNothing);
+    expect(find.text('Mở hồ sơ'), findsOneWidget);
   });
 
   Future<Transactions> open(WidgetTester tester, Families families,
@@ -264,6 +264,8 @@ void main() {
                           'Nhập cho tổ ấm ${ModalRoute.of(context)!.settings.arguments}')),
                   AppRoutes.transactionVoice: (_) =>
                       const Scaffold(body: Text('Màn ghi âm giọng nói')),
+                  AppRoutes.transactionReceipt: (_) =>
+                      const Scaffold(body: Text('Màn quét hóa đơn')),
                   AppRoutes.transactionScan: (_) =>
                       const Scaffold(body: Text('Màn quét đồ vật')),
                   AppRoutes.supportFeedback: (_) =>
@@ -510,9 +512,8 @@ void main() {
     await tester.pumpAndSettle();
     await tester.tap(find.text('Quét hoá đơn'));
     await tester.pumpAndSettle();
-    expect(find.textContaining('sẽ có ở bản cập nhật tiếp theo'),
-        findsOneWidget);
-    await tester.pump(const Duration(seconds: 5));
+    expect(find.text('Màn quét hóa đơn'), findsOneWidget);
+    Navigator.of(tester.element(find.text('Màn quét hóa đơn'))).pop();
     await tester.pumpAndSettle();
     // "Quét đồ vật" đã hoạt động: mở màn quét riêng, không còn "sắp có".
     await tester.tap(find.text('Quét đồ vật'));

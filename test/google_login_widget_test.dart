@@ -15,6 +15,13 @@ class _GoogleLoginProvider extends AuthProvider {
   String? username;
 
   @override
+  Future<({String username, String password})?> rememberedCredentials() async => null;
+
+  @override
+  Future<void> saveRememberedCredentials(String username, String password,
+      {required bool remember}) async {}
+
+  @override
   Future<bool> loginWithGoogle() async {
     calls++;
     errorMessage = message;
