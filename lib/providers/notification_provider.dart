@@ -14,25 +14,46 @@ class NotificationProvider with ChangeNotifier {
   final NotificationApi _api;
   final TransactionApi _transactionApi;
   final List<NotificationModel> _notifications = [];
+  final Set<int> _confirmedRead = {};
 
   int _loadVersion = 0;
+  int _sessionVersion = 0;
   bool loading = false;
+  String? error;
 
   List<NotificationModel> get notifications =>
       List.unmodifiable(_notifications);
 
+  Future<bool> markRead(int id) async {
+    final version = _sessionVersion;
+    try {
+      await _api.markRead(id);
+      if (version != _sessionVersion) return true;
+      _confirmedRead.add(id);
+      final index = _notifications.indexWhere((n) => n.id == id);
+      if (index >= 0) {
+        _notifications[index] = _notifications[index].asRead();
+        notifyListeners();
+      }
+      return true;
+    } catch (_) {
+      return false;
+    }
+  }
+
   Future<void> load() async {
     final version = ++_loadVersion;
     loading = true;
+    error = null;
     notifyListeners();
     try {
       final items = await _api.list();
       if (version != _loadVersion) return;
       _notifications
         ..clear()
-        ..addAll(items);
-    } catch (_) {
-      // Giữ danh sách cũ; thông báo không quan trọng bằng chặn UI.
+        ..addAll(items.map((n) => _confirmedRead.contains(n.id) ? n.asRead() : n));
+    } catch (e) {
+      if (version == _loadVersion) error = apiErrorMessage(e);
     } finally {
       if (version == _loadVersion) {
         loading = false;
@@ -59,8 +80,11 @@ class NotificationProvider with ChangeNotifier {
 
   void clear() {
     _loadVersion++;
+    _sessionVersion++;
     loading = false;
+    error = null;
     _notifications.clear();
+    _confirmedRead.clear();
     notifyListeners();
   }
 }

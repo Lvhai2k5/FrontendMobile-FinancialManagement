@@ -24,7 +24,8 @@ class ReceiptOcrApi {
       data: form,
       options: Options(
         contentType: Headers.multipartFormDataContentType,
-        receiveTimeout: const Duration(seconds: 60),
+        // OCR local và bước phân tích AI đều có thể cần thời gian.
+        receiveTimeout: const Duration(seconds: 120),
       ),
     );
     return ReceiptScanResult.fromJson(response.data as Map<String, dynamic>);

@@ -1,6 +1,7 @@
 import 'package:finance_management/config/theme.dart';
 import 'package:finance_management/models/family_model.dart';
 import 'package:finance_management/models/transaction_model.dart';
+import 'package:finance_management/models/receipt_scan_result.dart';
 import 'package:finance_management/providers/family_provider.dart';
 import 'package:finance_management/providers/notification_provider.dart';
 import 'package:finance_management/providers/transaction_provider.dart';
@@ -56,6 +57,7 @@ class _Transactions extends TransactionProvider {
     required String content,
     required double amount,
     required TransactionType type,
+    String? rawData,
   }) async {
     submittedCategoryId = financialCategoryId;
     submittedAmount = amount;
@@ -75,7 +77,7 @@ FamilySummaryModel _family(int id) => FamilySummaryModel(
 
 Future<void> _open(WidgetTester tester, List<FamilySummaryModel> families,
     _Transactions transactions,
-    {double width = 390, double scale = 1}) async {
+    {double width = 390, double scale = 1, ReceiptScanResult? receiptPrefill}) async {
   tester.view.physicalSize = Size(width, 844);
   tester.view.devicePixelRatio = 1;
   tester.platformDispatcher.textScaleFactorTestValue = scale;
@@ -96,7 +98,7 @@ Future<void> _open(WidgetTester tester, List<FamilySummaryModel> families,
         builder: (context) => Scaffold(
           body: TextButton(
             onPressed: () => Navigator.of(context).push(MaterialPageRoute<void>(
-              builder: (_) => const TransactionFormScreen(),
+              builder: (_) => TransactionFormScreen(receiptPrefill: receiptPrefill),
             )),
             child: const Text('Mở form'),
           ),
@@ -117,6 +119,17 @@ void main() {
           .load('assets/fonts/be-vietnam-pro/BeVietnamPro-$weight.ttf'));
     }
     await font.load();
+  });
+
+  testWidgets('OCR điền form giao dịch mà không hiển thị ảnh hóa đơn', (tester) async {
+    await _open(tester, [_family(1)], _Transactions(),
+        receiptPrefill: const ReceiptScanResult(
+            amount: 50000, content: 'Mua thịt', categoryId: 10, rawData: 'Tổng 50.000'));
+    expect(find.text('Xác nhận giao dịch'), findsOneWidget);
+    expect(find.text('Mua thịt'), findsOneWidget);
+    expect(find.text('50.000'), findsOneWidget);
+    expect(find.text('Đối chiếu hóa đơn'), findsNothing);
+    expect(find.text('Phóng to để xem'), findsNothing);
   });
 
   testWidgets('Hiện tên tổ ấm duy nhất và dùng thang chữ chung',

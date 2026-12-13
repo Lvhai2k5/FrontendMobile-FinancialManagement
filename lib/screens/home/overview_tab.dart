@@ -193,9 +193,8 @@ class _OverviewTabState extends State<OverviewTab> {
                 child: _RecentTransactions(
                     transactions: overview!.recentTransactions),
               ),
-              const SizedBox(height: 8),
             ],
-            const SizedBox(height: 20),
+            const SizedBox(height: 12),
             if (transactions.loading)
               const Center(child: CircularProgressIndicator())
             else if (transactions.errorMessage != null)
@@ -211,7 +210,7 @@ class _OverviewTabState extends State<OverviewTab> {
                   onDetails: () => _showTransactions(summary),
                 ),
               ),
-              const SizedBox(height: 8),
+              const SizedBox(height: 12),
               _OverviewSection(
                 title: 'So sánh với kỳ trước',
                 child: _ReportComparisonCard(
@@ -293,15 +292,22 @@ class _OverviewSection extends StatelessWidget {
   final Widget child;
 
   @override
-  Widget build(BuildContext context) => ExpansionTile(
+  Widget build(BuildContext context) => Container(
+      decoration: BoxDecoration(
+        color: AppColors.surfaceContainerLowest,
+        borderRadius: BorderRadius.circular(16),
+        border: Border.all(color: AppColors.pastelBlush),
+      ),
+      child: ExpansionTile(
         key: PageStorageKey(title),
-        tilePadding: EdgeInsets.zero,
+        tilePadding: const EdgeInsets.symmetric(horizontal: 16),
+        childrenPadding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
         expandedCrossAxisAlignment: CrossAxisAlignment.stretch,
         shape: const Border(),
         collapsedShape: const Border(),
         title: Text(title, style: AppTypography.titleSm),
         children: [child],
-      );
+      ));
 }
 
 class _ReportComparisonCard extends StatelessWidget {

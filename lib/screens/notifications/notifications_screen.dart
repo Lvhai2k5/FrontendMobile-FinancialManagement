@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
@@ -6,6 +8,7 @@ import '../../models/notification_model.dart';
 import '../../providers/family_provider.dart';
 import '../../providers/notification_provider.dart';
 import '../../providers/transaction_provider.dart';
+import '../../routes/app_routes.dart';
 
 /// Danh sách thông báo — thông báo `actionable` (giao dịch vượt
 /// `Threshold(Approve)`) cho phép Chủ hộ Phê duyệt/Từ chối ngay tại đây.
@@ -17,10 +20,12 @@ class NotificationsScreen extends StatefulWidget {
   State<NotificationsScreen> createState() => _NotificationsScreenState();
 }
 
-enum _NotifFilter { all, transaction, threshold }
+enum _NotifFilter { all, transaction, threshold, family }
 
 class _NotificationsScreenState extends State<NotificationsScreen> {
   _NotifFilter _filter = _NotifFilter.all;
+  static const _pageSize = 10;
+  int _page = 0;
 
   @override
   void initState() {
@@ -32,8 +37,11 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
 
   bool _matches(NotificationModel n) => switch (_filter) {
         _NotifFilter.all => true,
-        _NotifFilter.transaction => n.kind != NotificationKind.thresholdWarning,
+        _NotifFilter.transaction => n.kind == NotificationKind.approvalRequest ||
+            n.kind == NotificationKind.transactionActivity ||
+            n.kind == NotificationKind.syncSuccess,
         _NotifFilter.threshold => n.kind == NotificationKind.thresholdWarning,
+        _NotifFilter.family => n.kind == NotificationKind.familyActivity,
       };
 
   Widget _chip(String label, _NotifFilter value) {
@@ -50,19 +58,30 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(999)),
         labelStyle: AppTypography.labelMd.copyWith(
             color: selected ? Colors.white : AppColors.onSurfaceVariant),
-        onSelected: (_) => setState(() => _filter = value),
+        onSelected: (_) => setState(() {
+          _filter = value;
+          _page = 0;
+        }),
       ),
     );
   }
 
   @override
   Widget build(BuildContext context) {
-    final all = context.watch<NotificationProvider>().notifications;
-    final notifications = all.where(_matches).toList();
+    final provider = context.watch<NotificationProvider>();
+    final all = provider.notifications;
+    final filtered = all.where(_matches).toList();
+    final pageCount = (filtered.length + _pageSize - 1) ~/ _pageSize;
+    final page = pageCount == 0 ? 0 : _page.clamp(0, pageCount - 1);
+    final notifications = filtered.skip(page * _pageSize).take(_pageSize);
     final txCount =
-        all.where((n) => n.kind != NotificationKind.thresholdWarning).length;
+        all.where((n) => n.kind == NotificationKind.approvalRequest ||
+            n.kind == NotificationKind.transactionActivity ||
+            n.kind == NotificationKind.syncSuccess).length;
     final thCount =
         all.where((n) => n.kind == NotificationKind.thresholdWarning).length;
+    final familyCount =
+        all.where((n) => n.kind == NotificationKind.familyActivity).length;
 
     return Scaffold(
       backgroundColor: AppColors.background,
@@ -83,33 +102,65 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
                 _chip('Tất cả (${all.length})', _NotifFilter.all),
                 _chip('Giao dịch ($txCount)', _NotifFilter.transaction),
                 _chip('Hạn mức ($thCount)', _NotifFilter.threshold),
+                _chip('Gia đình ($familyCount)', _NotifFilter.family),
               ],
             ),
           ),
           Expanded(
-            child: notifications.isEmpty
-                ? Center(
-                    child: Text('Không có thông báo mới.',
-                        style: AppTypography.bodyMd
-                            .copyWith(color: AppColors.outline)),
-                  )
-                : ListView(
-                    padding: const EdgeInsets.fromLTRB(16, 12, 16, 24),
-                    children: [
-                      for (final n in notifications)
-                        _NotificationCard(notification: n),
-                      const SizedBox(height: 8),
-                      Center(
-                        child: TextButton(
-                          onPressed: () {},
-                          child: Text('Xem tất cả thông báo cũ →',
-                              style: AppTypography.labelMd
-                                  .copyWith(color: AppColors.onSurfaceVariant)),
+            child: RefreshIndicator(
+              onRefresh: provider.load,
+              child: ListView(
+                physics: const AlwaysScrollableScrollPhysics(),
+                padding: const EdgeInsets.fromLTRB(16, 12, 16, 24),
+                children: [
+                  if (provider.loading && all.isEmpty)
+                    const Center(child: CircularProgressIndicator())
+                  else if (provider.error != null && all.isEmpty)
+                    Center(
+                      child: Column(children: [
+                        Text('Không thể tải thông báo. ${provider.error}'),
+                        TextButton(
+                          onPressed: provider.load,
+                          child: const Text('Thử lại'),
                         ),
-                      ),
-                    ],
-                  ),
+                      ]),
+                    )
+                  else if (filtered.isEmpty)
+                    Center(
+                      child: Text('Không có thông báo mới.',
+                          style: AppTypography.bodyMd
+                              .copyWith(color: AppColors.outline)),
+                    )
+                  else ...[
+                    if (provider.error != null)
+                      Text('Không thể cập nhật thông báo. Kéo xuống để thử lại.',
+                          style: AppTypography.bodySm
+                              .copyWith(color: AppColors.error)),
+                    for (final n in notifications)
+                      _NotificationCard(notification: n),
+                  ],
+                ],
+              ),
+            ),
           ),
+          if (pageCount > 1)
+            Padding(
+              padding: const EdgeInsets.fromLTRB(16, 0, 16, 12),
+              child: Row(
+                mainAxisAlignment: MainAxisAlignment.center,
+                children: [
+                  TextButton(
+                    onPressed: page > 0 ? () => setState(() => _page = page - 1) : null,
+                    child: const Text('Trước'),
+                  ),
+                  Text('Trang ${page + 1}/$pageCount'),
+                  TextButton(
+                    onPressed: page + 1 < pageCount ? () => setState(() => _page = page + 1) : null,
+                    child: const Text('Tiếp'),
+                  ),
+                ],
+              ),
+            ),
         ],
       ),
     );
@@ -120,6 +171,36 @@ class _NotificationCard extends StatelessWidget {
   const _NotificationCard({required this.notification});
 
   final NotificationModel notification;
+
+  Future<void> _open(BuildContext context) async {
+    final provider = context.read<NotificationProvider>();
+    if (!notification.read) {
+      unawaited(provider.markRead(notification.id).then((saved) {
+        if (!saved && context.mounted) {
+          ScaffoldMessenger.of(context).showSnackBar(const SnackBar(
+              content: Text('Chưa lưu được trạng thái đã xem. Vui lòng thử lại.')));
+        }
+      }));
+    }
+    final transactionId = notification.transactionId;
+    final familyId = notification.familyId;
+    if (transactionId != null || familyId != null) {
+      await Navigator.of(context).pushNamed(
+        transactionId == null ? AppRoutes.familyDetail : AppRoutes.transactionDetail,
+        arguments: transactionId ?? familyId,
+      );
+    } else {
+      await showDialog<void>(
+        context: context,
+        builder: (context) => AlertDialog(
+          title: Text(notification.title),
+          content: Text(notification.message),
+          actions: [TextButton(onPressed: () => Navigator.pop(context), child: const Text('Đóng'))],
+        ),
+      );
+    }
+    if (context.mounted) await provider.load();
+  }
 
   /// Chủ hộ duyệt/từ chối qua Backend, rồi tải lại số dư + giao dịch.
   Future<void> _respond(BuildContext context, {required bool approved}) async {
@@ -145,7 +226,9 @@ class _NotificationCard extends StatelessWidget {
 
   Color get _accent => switch (notification.kind) {
         NotificationKind.approvalRequest => AppColors.primary,
+        NotificationKind.transactionActivity => AppColors.secondary,
         NotificationKind.thresholdWarning => AppColors.primary,
+        NotificationKind.familyActivity => AppColors.secondary,
         NotificationKind.syncSuccess => Colors.transparent,
       };
 
@@ -163,12 +246,20 @@ class _NotificationCard extends StatelessWidget {
     return Container(
       margin: const EdgeInsets.only(bottom: 12),
       decoration: BoxDecoration(
-        color: AppColors.surfaceContainerLow,
+        color: notification.read
+            ? AppColors.surfaceContainerLowest
+            : AppColors.surfaceContainerLow,
         borderRadius: BorderRadius.circular(16),
         border: Border(left: BorderSide(color: _accent, width: 4)),
       ),
-      padding: const EdgeInsets.all(14),
-      child: Column(
+      child: Material(
+        color: Colors.transparent,
+        child: InkWell(
+          borderRadius: BorderRadius.circular(16),
+          onTap: () => _open(context),
+          child: Padding(
+            padding: const EdgeInsets.all(14),
+            child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Row(
@@ -228,6 +319,9 @@ class _NotificationCard extends StatelessWidget {
             ),
           ],
         ],
+            ),
+          ),
+        ),
       ),
     );
   }

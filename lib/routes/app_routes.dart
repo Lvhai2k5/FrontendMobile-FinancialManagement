@@ -107,8 +107,7 @@ class AppRoutes {
           builder: (_) => TransactionFormScreen(
               familyId: args.familyId,
               prefill: args.prefill,
-              receiptPrefill: args.receiptPrefill,
-              receiptImageBytes: args.receiptImageBytes),
+              receiptPrefill: args.receiptPrefill),
         );
       case transactionReceipt:
         return MaterialPageRoute(

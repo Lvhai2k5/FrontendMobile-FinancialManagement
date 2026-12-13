@@ -25,9 +25,11 @@ Dio _createClient() {
 
   dio.interceptors.add(InterceptorsWrapper(
     onRequest: (options, handler) async {
-      final token = await _storage.read(key: AppConstants.accessTokenKey);
-      if (token != null && !options.path.startsWith('/auth/')) {
-        options.headers['Authorization'] = 'Bearer $token';
+      if (!options.path.startsWith('/auth/')) {
+        final token = await _storage.read(key: AppConstants.accessTokenKey);
+        if (token != null) {
+          options.headers['Authorization'] = 'Bearer $token';
+        }
       }
       handler.next(options);
     },

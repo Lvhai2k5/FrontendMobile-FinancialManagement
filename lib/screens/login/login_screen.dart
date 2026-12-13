@@ -25,6 +25,30 @@ class _LoginScreenState extends State<LoginScreen> {
   bool _rememberMe = true;
 
   @override
+  void initState() {
+    super.initState();
+    _restoreCredentials();
+  }
+
+  Future<void> _restoreCredentials() async {
+    ({String username, String password})? credentials;
+    try {
+      credentials = await context.read<AuthProvider>().rememberedCredentials();
+    } catch (_) {
+      return;
+    }
+    if (!mounted || credentials == null || !_rememberMe) return;
+    final savedCredentials = credentials;
+    if (_usernameController.text.isEmpty && _passwordController.text.isEmpty) {
+      setState(() {
+        _usernameController.text = savedCredentials.username;
+        _passwordController.text = savedCredentials.password;
+        _rememberMe = true;
+      });
+    }
+  }
+
+  @override
   void dispose() {
     _usernameController.dispose();
     _passwordController.dispose();
@@ -50,6 +74,13 @@ class _LoginScreenState extends State<LoginScreen> {
     if (!mounted) return;
 
     if (success) {
+      try {
+        await auth.saveRememberedCredentials(username, password,
+            remember: _rememberMe);
+      } catch (_) {
+        // Đăng nhập vẫn thành công nếu bộ nhớ bảo mật không khả dụng.
+      }
+      if (!mounted) return;
       Navigator.of(context)
           .pushNamedAndRemoveUntil(AppRoutes.home, (route) => false);
     } else {
@@ -114,9 +145,9 @@ class _LoginScreenState extends State<LoginScreen> {
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
                     AppTextField(
-                      label: 'Tên tài khoản hoặc email',
+                      label: 'Tên tài khoản',
                       controller: _usernameController,
-                      hintText: 'Nhập tên tài khoản hoặc email',
+                      hintText: 'Nhập tên tài khoản',
                       prefixIcon: Icons.person_outline,
                       autofillHints: const [AutofillHints.username],
                     ),
@@ -137,8 +168,19 @@ class _LoginScreenState extends State<LoginScreen> {
                       children: [
                         _RememberMeCheckbox(
                           value: _rememberMe,
-                          onChanged: (value) =>
-                              setState(() => _rememberMe = value),
+                          onChanged: (value) {
+                            setState(() => _rememberMe = value);
+                            if (!value) {
+                              context
+                                  .read<AuthProvider>()
+                                  .saveRememberedCredentials(
+                                    '',
+                                    '',
+                                    remember: false,
+                                  )
+                                  .catchError((Object _) {});
+                            }
+                          },
                         ),
                         GestureDetector(
                           onTap: () => Navigator.of(context)

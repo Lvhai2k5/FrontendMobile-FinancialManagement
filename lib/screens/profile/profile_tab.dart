@@ -11,6 +11,7 @@ import '../../providers/notification_provider.dart';
 import '../../providers/transaction_provider.dart';
 import '../../providers/user_provider.dart';
 import '../../routes/app_routes.dart';
+import '../../utils/registration_validators.dart';
 
 /// Tab "Người dùng" — hồ sơ cá nhân, gia đình đang tham gia, tài khoản &
 /// bảo mật, đăng xuất. Thiết kế theo `finnest_tab_ng_i_d_ng`.
@@ -70,7 +71,7 @@ class ProfileTab extends StatelessWidget {
               artwork: HomeTabArtwork.profile,
               icon: Icons.groups_outlined),
           Container(
-            padding: const EdgeInsets.all(14),
+            padding: const EdgeInsets.all(20),
             decoration: BoxDecoration(
               color: AppColors.surfaceContainerLowest,
               borderRadius: BorderRadius.circular(16),
@@ -81,7 +82,7 @@ class ProfileTab extends StatelessWidget {
                   Stack(
                     children: [
                       CircleAvatar(
-                        radius: 30,
+                        radius: 32,
                         backgroundColor: HomeTabColors.peachTint,
                         backgroundImage:
                             (user?.avatar?.startsWith('http') ?? false)
@@ -119,29 +120,28 @@ class ProfileTab extends StatelessWidget {
                       ),
                     ],
                   ),
-                  const SizedBox(width: 12),
+                  const SizedBox(width: 16),
                   Expanded(
                       child: Column(
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
                         Text(displayName, style: AppTypography.titleSm),
-                        Text('Thành viên FinNest', style: AppTypography.bodySm),
-                        const SizedBox(height: 5),
+                        const SizedBox(height: 10),
                         _InfoRow(
                           icon: Icons.smartphone,
                           label: 'Số điện thoại',
                           value: (user?.phone.isNotEmpty ?? false)
-                              ? user!.phone
+                              ? RegistrationValidators.displayPhone(user!.phone)
                               : 'Chưa cập nhật',
                         ),
-                        const SizedBox(height: 3),
+                        const SizedBox(height: 8),
                         _InfoRow(
                             icon: Icons.mail_outline,
                             label: 'Email',
                             value: user?.email ?? '...'),
                       ])),
                 ]),
-                const SizedBox(height: 12),
+                const SizedBox(height: 20),
                 SizedBox(
                   width: double.infinity,
                   child: OutlinedButton.icon(
@@ -255,30 +255,6 @@ class ProfileTab extends StatelessWidget {
                   color: HomeTabColors.coral,
                   onTap: () => _handleLogout(context),
                 ),
-              ],
-            ),
-          ),
-          const SizedBox(height: 16),
-          Center(
-            child: Column(
-              children: [
-                Row(
-                  mainAxisAlignment: MainAxisAlignment.center,
-                  children: [
-                    Icon(Icons.shield_outlined,
-                        size: 14, color: AppColors.outline),
-                    const SizedBox(width: 4),
-                    Flexible(
-                      child: Text('Bảo mật dữ liệu gia đình tiêu chuẩn AES-256',
-                          style: AppTypography.labelSm
-                              .copyWith(color: AppColors.outline)),
-                    ),
-                  ],
-                ),
-                const SizedBox(height: 2),
-                Text('FinNest · Phiên bản 2.4.0',
-                    style: AppTypography.labelSm
-                        .copyWith(color: AppColors.outline)),
               ],
             ),
           ),

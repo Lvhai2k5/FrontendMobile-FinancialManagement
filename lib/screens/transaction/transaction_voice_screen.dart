@@ -2,8 +2,10 @@ import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
 import '../../config/theme.dart';
+import '../../providers/family_provider.dart';
 import '../../providers/voice_capture_provider.dart';
 import '../../routes/app_routes.dart';
+import '../../utils/voice_family_matcher.dart';
 import '../../widgets/common/app_button.dart';
 import 'transaction_form_screen.dart';
 
@@ -35,6 +37,7 @@ class _VoiceBody extends StatefulWidget {
 
 class _VoiceBodyState extends State<_VoiceBody> {
   final _controller = TextEditingController();
+  String? _familyError;
 
   @override
   void dispose() {
@@ -51,9 +54,22 @@ class _VoiceBodyState extends State<_VoiceBody> {
   }
 
   Future<void> _handleParse() async {
-    final familyId = widget.familyId;
-    if (familyId == null) return;
     final voice = context.read<VoiceCaptureProvider>();
+    final families = context.read<FamilyProvider>();
+    final selection = selectVoiceFamily(voice.transcript, families.families,
+        (id) => families.detail(id)?.canWrite == true);
+    final familyId = selection.familyId;
+    if (familyId == null) {
+      setState(() => _familyError = switch (selection.error) {
+            VoiceFamilyError.ambiguous =>
+              'Có nhiều gia đình cùng tên. Hãy đổi tên một gia đình trước khi phân tích.',
+            VoiceFamilyError.forbidden =>
+              'Bạn không có quyền ghi giao dịch trong gia đình được nhắc đến.',
+            _ => 'Bạn chưa có gia đình nào được phép ghi giao dịch.',
+          });
+      return;
+    }
+    setState(() => _familyError = null);
     final result = await voice.parse(familyId);
     if (!mounted || result == null) return;
     await Navigator.of(context).pushReplacementNamed(
@@ -83,12 +99,6 @@ class _VoiceBodyState extends State<_VoiceBody> {
             const _Note(
                 'Bạn chưa chọn tổ ấm. Hãy tạo hoặc chọn gia đình ở tab Gia đình trước.')
           else ...[
-            Text(
-              'Nhấn micro rồi nói, ví dụ: "chi 50 nghìn tiền cà phê".',
-              style: AppTypography.bodyMd
-                  .copyWith(color: AppColors.onSurfaceVariant),
-            ),
-            const SizedBox(height: 24),
             Center(
               child: _MicButton(
                 listening: voice.listening,
@@ -107,17 +117,16 @@ class _VoiceBodyState extends State<_VoiceBody> {
               ),
             ),
             const SizedBox(height: 24),
-            Text('Văn bản nhận diện',
-                style: AppTypography.titleSm
-                    .copyWith(color: AppColors.onSurfaceVariant)),
-            const SizedBox(height: 8),
             TextField(
               controller: _controller,
               enabled: !voice.listening && !voice.parsing,
               minLines: 3,
               maxLines: 5,
               maxLength: VoiceCaptureProvider.maxTranscriptLength,
-              onChanged: voice.editTranscript,
+              onChanged: (value) {
+                if (_familyError != null) setState(() => _familyError = null);
+                voice.editTranscript(value);
+              },
               decoration: InputDecoration(
                 hintText: 'Văn bản sẽ hiện ở đây, bạn có thể sửa lại cho đúng.',
                 filled: true,
@@ -128,9 +137,9 @@ class _VoiceBodyState extends State<_VoiceBody> {
                 ),
               ),
             ),
-            if (voice.error != null) ...[
+            if (_familyError != null || voice.error != null) ...[
               const SizedBox(height: 8),
-              Text(voice.error!,
+              Text(_familyError ?? voice.error!,
                   style: AppTypography.bodyMd.copyWith(color: AppColors.error)),
             ],
             const SizedBox(height: 16),
@@ -138,25 +147,13 @@ class _VoiceBodyState extends State<_VoiceBody> {
               const Center(child: CircularProgressIndicator())
             else
               AppButton(
-                label: 'Phân tích và điền form',
+                label: 'Phân tích giọng nói',
                 trailingIcon: Icons.arrow_forward,
                 backgroundColor: AppColors.primaryContainer,
                 onPressed: () {
                   if (voice.canParse) _handleParse();
                 },
               ),
-            const SizedBox(height: 12),
-            TextButton(
-              onPressed: voice.parsing
-                  ? null
-                  : () => Navigator.of(context).pushReplacementNamed(
-                        AppRoutes.transactionForm,
-                        arguments: widget.familyId,
-                      ),
-              child: Text('Nhập thủ công',
-                  style: AppTypography.titleSm
-                      .copyWith(fontSize: 18, fontWeight: FontWeight.w700)),
-            ),
           ],
         ],
       ),

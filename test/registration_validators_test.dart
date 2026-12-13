@@ -63,6 +63,13 @@ void main() {
     }
   });
 
+  test('Hiển thị số di động cũ thiếu số 0 mà không đổi số khác', () {
+    expect(RegistrationValidators.displayPhone('779951350'), '0779951350');
+    expect(RegistrationValidators.displayPhone('0779951350'), '0779951350');
+    expect(RegistrationValidators.displayPhone('123456789'), '123456789');
+    expect(RegistrationValidators.displayPhone(''), '');
+  });
+
   test('Tên tài khoản giữ quy tắc 3–30 ký tự không dấu', () {
     for (final username in [
       '',

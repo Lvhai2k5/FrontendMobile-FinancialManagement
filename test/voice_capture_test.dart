@@ -8,6 +8,7 @@ import 'package:finance_management/providers/notification_provider.dart';
 import 'package:finance_management/providers/transaction_provider.dart';
 import 'package:finance_management/providers/voice_capture_provider.dart';
 import 'package:finance_management/screens/transaction/transaction_form_screen.dart';
+import 'package:finance_management/utils/voice_family_matcher.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:provider/provider.dart';
@@ -65,6 +66,61 @@ class _Families extends FamilyProvider {
 }
 
 void main() {
+  group('chọn gia đình từ câu nói', () {
+    FamilySummaryModel family(int id, String name) => FamilySummaryModel(
+          familyId: id, code: '$id', name: name, myRole: MemberRole.owner,
+          totalBudget: 0, categoryCount: 0, members: const [],
+        );
+
+    test('nhận tên gia đình không phân biệt chữ hoa và dấu câu', () {
+      final families = [family(1, 'Gia đình B'), family(2, 'Gia đình A')];
+      expect(matchVoiceFamilies('GIA ĐÌNH A, mua 50k thịt', families).single.familyId, 2);
+    });
+
+    test('không nhầm gia đình A với gia đình An', () {
+      final families = [family(1, 'Gia đình A'), family(2, 'Gia đình An')];
+      expect(matchVoiceFamilies('Gia đình An mua 50k thịt', families).single.familyId, 2);
+    });
+
+    test('câu không nêu gia đình không tự nhận nhầm chữ cái', () {
+      expect(matchVoiceFamilies('mua 50k thịt', [family(1, 'A')]), isEmpty);
+      expect(matchVoiceFamilies('gia đình A mua thịt', [family(1, 'A')]).single.familyId, 1);
+    });
+
+    test('các gia đình trùng tên được giữ lại để tránh chọn nhầm', () {
+      expect(matchVoiceFamilies('gia đình A mua thịt',
+          [family(1, 'Gia đình A'), family(2, 'Gia đình A')]), hasLength(2));
+    });
+
+    test('không nhắc gia đình thì chọn gia đình đầu tiên có quyền ghi', () {
+      final families = [family(1, 'Nhà B'), family(2, 'Nhà A')];
+      expect(selectVoiceFamily('mua 50k thịt', families, (_) => true).familyId, 1);
+      expect(selectVoiceFamily('mua 50k thịt', families, (id) => id == 2).familyId, 2);
+    });
+
+    test('không tự chuyển sang gia đình khác khi thiếu quyền ghi', () {
+      final families = [family(1, 'Gia đình B'), family(2, 'Gia đình A')];
+      final result = selectVoiceFamily('gia đình A mua thịt', families, (id) => id == 1);
+      expect(result.familyId, isNull);
+      expect(result.error, VoiceFamilyError.forbidden);
+    });
+
+    test('gửi câu nói và id gia đình được nhận diện tới API', () async {
+      final families = [family(1, 'Gia đình B'), family(2, 'Gia đình A')];
+      final api = _FakeVoiceApi(
+          result: const VoiceParseResult(type: TransactionType.expense));
+      final voice = VoiceCaptureProvider(api: api)
+        ..editTranscript('Gia đình A mua 50k thịt');
+      final choice = selectVoiceFamily(voice.transcript, families, (_) => true);
+
+      await voice.parse(choice.familyId!);
+
+      expect(api.sentFamilyId, 2);
+      expect(api.sentTranscript, 'Gia đình A mua 50k thịt');
+      voice.dispose();
+    });
+  });
+
   group('VoiceParseResult.fromJson', () {
     test('đọc đủ các trường Backend trả về', () {
       final r = VoiceParseResult.fromJson({

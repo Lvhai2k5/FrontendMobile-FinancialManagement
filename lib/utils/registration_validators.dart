@@ -74,6 +74,12 @@ class RegistrationValidators {
     return phone.startsWith('+84') ? '0${phone.substring(3)}' : phone;
   }
 
+  /// Hiển thị số di động Việt Nam cũ bị thiếu số 0 đầu, nếu đúng 9 chữ số.
+  static String displayPhone(String value) {
+    final phone = normalizePhone(value);
+    return RegExp(r'^[35789]\d{8}$').hasMatch(phone) ? '0$phone' : value;
+  }
+
   static String? phone(String? value) {
     final phone = normalizePhone(value ?? '');
     if (phone.isEmpty) return 'Vui lòng nhập số điện thoại.';
