@@ -112,16 +112,6 @@ class _ScanBody extends StatelessWidget {
                 variant: AppButtonVariant.secondary,
                 onPressed: () => _pickAndScan(context, ImageSource.gallery),
               ),
-              const SizedBox(height: 12),
-              TextButton(
-                onPressed: () => Navigator.of(context).pushReplacementNamed(
-                  AppRoutes.transactionForm,
-                  arguments: familyId,
-                ),
-                child: Text('Nhập thủ công',
-                    style: AppTypography.titleSm
-                        .copyWith(fontSize: 18, fontWeight: FontWeight.w700)),
-              ),
             ],
           ],
         ],

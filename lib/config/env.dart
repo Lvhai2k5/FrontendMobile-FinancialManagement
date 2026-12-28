@@ -7,7 +7,7 @@ class Env {
     'API_BASE_URL',
     defaultValue: kIsWeb
         ? 'http://localhost:8081/api/v1'
-        : 'http://192.168.32.211:8081/api/v1',
+        : 'https://backendfinancialmanagement.onrender.com/api/v1',
   );
 
   /// Web OAuth client ID được backend dùng làm audience khi xác minh ID token.

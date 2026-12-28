@@ -32,6 +32,7 @@ class _HomeShellScreenState extends State<HomeShellScreen>
   bool _editingProfile = false;
   TransactionProvider? _transactions;
   Timer? _retryTimer;
+  Timer? _notificationTimer;
 
   @override
   void initState() {
@@ -43,6 +44,11 @@ class _HomeShellScreenState extends State<HomeShellScreen>
       _transactions = context.read<TransactionProvider>()
         ..addListener(_scheduleRetry);
       _reloadAll();
+      _notificationTimer = Timer.periodic(const Duration(minutes: 1), (_) {
+        if (!mounted || WidgetsBinding.instance.lifecycleState != AppLifecycleState.resumed) return;
+        final notifications = context.read<NotificationProvider>();
+        if (!notifications.loading) notifications.load();
+      });
     });
   }
 
@@ -51,6 +57,7 @@ class _HomeShellScreenState extends State<HomeShellScreen>
     WidgetsBinding.instance.removeObserver(this);
     _transactions?.removeListener(_scheduleRetry);
     _retryTimer?.cancel();
+    _notificationTimer?.cancel();
     super.dispose();
   }
 

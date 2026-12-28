@@ -1,5 +1,3 @@
-import 'dart:typed_data';
-
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
@@ -22,13 +20,11 @@ class TransactionFormArgs {
   const TransactionFormArgs(
       {required this.familyId,
       this.prefill,
-      this.receiptPrefill,
-      this.receiptImageBytes});
+      this.receiptPrefill});
 
   final int? familyId;
   final VoiceParseResult? prefill;
   final ReceiptScanResult? receiptPrefill;
-  final Uint8List? receiptImageBytes;
 }
 
 /// "Nhập thủ công" — form xác nhận tạo `Transaction` thật; Giọng nói chỉ điền
@@ -40,15 +36,13 @@ class TransactionFormScreen extends StatefulWidget {
       {super.key,
       this.familyId,
       this.prefill,
-      this.receiptPrefill,
-      this.receiptImageBytes});
+      this.receiptPrefill});
 
   final int? familyId;
 
   /// Gợi ý từ giọng nói — chỉ điền sẵn, người dùng vẫn phải xem lại và bấm Lưu.
   final VoiceParseResult? prefill;
   final ReceiptScanResult? receiptPrefill;
-  final Uint8List? receiptImageBytes;
 
   @override
   State<TransactionFormScreen> createState() => _TransactionFormScreenState();
@@ -101,41 +95,6 @@ class _TransactionFormScreenState extends State<TransactionFormScreen> {
         content: Text(message),
         behavior: SnackBarBehavior.floating,
         backgroundColor: error ? AppColors.error : AppColors.secondary,
-      ),
-    );
-  }
-
-  Future<void> _showReceiptImage() async {
-    final bytes = widget.receiptImageBytes;
-    if (bytes == null) return;
-    await showDialog<void>(
-      context: context,
-      builder: (dialogContext) => Dialog(
-        insetPadding: const EdgeInsets.all(20),
-        child: SizedBox(
-          width: MediaQuery.sizeOf(dialogContext).width * .88,
-          height: MediaQuery.sizeOf(dialogContext).height * .78,
-          child: Stack(
-            children: [
-              Positioned.fill(
-                child: InteractiveViewer(
-                  minScale: 0.8,
-                  maxScale: 5,
-                  child: Image.memory(bytes, fit: BoxFit.contain),
-                ),
-              ),
-              Positioned(
-                top: 4,
-                right: 4,
-                child: IconButton.filledTonal(
-                  tooltip: 'Đóng ảnh',
-                  onPressed: () => Navigator.pop(dialogContext),
-                  icon: const Icon(Icons.close),
-                ),
-              ),
-            ],
-          ),
-        ),
       ),
     );
   }
@@ -218,8 +177,6 @@ class _TransactionFormScreenState extends State<TransactionFormScreen> {
     }
     if (result.queued) {
       Navigator.of(context).pop();
-      _showMessage(
-          'Đã lưu trên thiết bị. Bạn có thể theo dõi tại mục Đồng bộ giao dịch.');
       return;
     }
     // Cập nhật số dư, hạn mức và thông báo sau khi máy chủ ghi nhận.
@@ -268,39 +225,6 @@ class _TransactionFormScreenState extends State<TransactionFormScreen> {
       body: ListView(
         padding: const EdgeInsets.fromLTRB(16, 8, 16, 24),
         children: [
-          if (widget.receiptImageBytes != null) ...[
-            Text('Đối chiếu hóa đơn',
-                style: AppTypography.titleSm
-                    .copyWith(color: AppColors.onSurfaceVariant)),
-            const SizedBox(height: 8),
-            InkWell(
-              onTap: _showReceiptImage,
-              borderRadius: BorderRadius.circular(16),
-              child: Container(
-                height: 190,
-                decoration: BoxDecoration(
-                  color: Colors.white,
-                  borderRadius: BorderRadius.circular(16),
-                  border: Border.all(color: AppColors.ctaSecondaryBorder),
-                ),
-                clipBehavior: Clip.antiAlias,
-                child: Image.memory(
-                  widget.receiptImageBytes!,
-                  width: double.infinity,
-                  fit: BoxFit.contain,
-                ),
-              ),
-            ),
-            Align(
-              alignment: Alignment.centerRight,
-              child: TextButton.icon(
-                onPressed: _showReceiptImage,
-                icon: const Icon(Icons.zoom_in, size: 18),
-                label: const Text('Phóng to để xem'),
-              ),
-            ),
-            const SizedBox(height: 8),
-          ],
           if (families.isEmpty)
             _InfoBox(
                 'Bạn chưa thuộc gia đình nào. Hãy tạo gia đình hoặc nhập mã mời ở tab Gia đình trước khi ghi giao dịch.')
@@ -395,8 +319,8 @@ class _TransactionFormScreenState extends State<TransactionFormScreen> {
                   if (showCategorySuggestion)
                     ActionChip(
                       avatar: const Icon(Icons.add, size: 16),
-                      label: Text(suggestedCategoryName!),
-                      onPressed: detail?.isOwner != true || familyId == null
+                      label: Text(suggestedCategoryName),
+                      onPressed: detail?.isOwner != true
                           ? null
                           : () => promptCreateCategory(
                                 context,

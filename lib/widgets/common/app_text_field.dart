@@ -21,6 +21,7 @@ class AppTextField extends StatelessWidget {
     this.fieldKey,
     this.compact = false,
     this.suffixText,
+    this.readOnly = false,
   });
 
   final String label;
@@ -35,6 +36,7 @@ class AppTextField extends StatelessWidget {
   final FormFieldValidator<String>? validator;
   final GlobalKey<FormFieldState<String>>? fieldKey;
   final bool compact;
+  final bool readOnly;
 
   /// Đơn vị hiển thị cuối ô (vd. `đ`).
   final String? suffixText;
@@ -51,6 +53,8 @@ class AppTextField extends StatelessWidget {
         TextFormField(
           key: fieldKey,
           controller: controller,
+          readOnly: readOnly,
+          enabled: !readOnly,
           validator: validator,
           autovalidateMode: validator == null
               ? AutovalidateMode.disabled
@@ -62,17 +66,23 @@ class AppTextField extends StatelessWidget {
           keyboardType: keyboardType,
           inputFormatters: inputFormatters,
           autofillHints: autofillHints,
-          style: AppTypography.bodyMd.copyWith(color: AppColors.onSurface),
+          style: AppTypography.bodyMd.copyWith(
+              color: readOnly ? AppColors.outline : AppColors.onSurface),
           decoration: InputDecoration(
             hintText: hintText,
             hintStyle: AppTypography.bodyMd.copyWith(color: AppColors.outline),
             filled: true,
-            fillColor: AppColors.surfaceContainerLow,
+            fillColor: readOnly
+                ? const Color(0xFFF0EFEE)
+                : AppColors.surfaceContainerLow,
             prefixIcon: prefixIcon == null
                 ? null
-                : Icon(prefixIcon, size: 20, color: AppColors.primary),
+                : Icon(prefixIcon,
+                    size: 20,
+                    color: readOnly ? AppColors.outline : AppColors.primary),
             suffixText: suffixText,
-            suffixStyle: AppTypography.titleSm.copyWith(color: AppColors.primary),
+            suffixStyle:
+                AppTypography.titleSm.copyWith(color: AppColors.primary),
             suffixIcon: onToggleObscure == null
                 ? null
                 : IconButton(
@@ -88,6 +98,10 @@ class AppTextField extends StatelessWidget {
               borderRadius: BorderRadius.circular(16),
               borderSide: BorderSide(
                   color: AppColors.pastelBlush.withValues(alpha: 0.6)),
+            ),
+            disabledBorder: OutlineInputBorder(
+              borderRadius: BorderRadius.circular(16),
+              borderSide: const BorderSide(color: Color(0xFFDCD9D7)),
             ),
             focusedBorder: OutlineInputBorder(
               borderRadius: BorderRadius.circular(16),

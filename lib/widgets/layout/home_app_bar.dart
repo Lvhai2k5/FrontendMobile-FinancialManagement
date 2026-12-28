@@ -16,7 +16,7 @@ class HomeAppBar extends StatelessWidget implements PreferredSizeWidget {
   @override
   Widget build(BuildContext context) {
     final hasUnread =
-        context.watch<NotificationProvider>().notifications.isNotEmpty;
+        context.watch<NotificationProvider>().notifications.any((n) => !n.read);
 
     return SafeArea(
       bottom: false,

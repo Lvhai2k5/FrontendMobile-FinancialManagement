@@ -175,7 +175,6 @@ class _TransactionReceiptScreenState extends State<TransactionReceiptScreen> {
         arguments: TransactionFormArgs(
           familyId: familyId,
           receiptPrefill: result,
-          receiptImageBytes: bytes,
         ),
       );
     } catch (error) {

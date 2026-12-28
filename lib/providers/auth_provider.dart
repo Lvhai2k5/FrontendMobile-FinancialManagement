@@ -27,6 +27,27 @@ class AuthProvider with ChangeNotifier {
   bool loading = false;
   String? errorMessage;
 
+  static const _rememberedUsernameKey = 'remembered_username';
+  static const _rememberedPasswordKey = 'remembered_password';
+
+  Future<({String username, String password})?> rememberedCredentials() async {
+    final username = await _secureStorage.read(key: _rememberedUsernameKey);
+    final password = await _secureStorage.read(key: _rememberedPasswordKey);
+    if (username == null || password == null) return null;
+    return (username: username, password: password);
+  }
+
+  Future<void> saveRememberedCredentials(String username, String password,
+      {required bool remember}) async {
+    if (remember) {
+      await _secureStorage.write(key: _rememberedUsernameKey, value: username);
+      await _secureStorage.write(key: _rememberedPasswordKey, value: password);
+    } else {
+      await _secureStorage.delete(key: _rememberedUsernameKey);
+      await _secureStorage.delete(key: _rememberedPasswordKey);
+    }
+  }
+
   Future<bool> login(
       {required String username, required String password}) async {
     loading = true;

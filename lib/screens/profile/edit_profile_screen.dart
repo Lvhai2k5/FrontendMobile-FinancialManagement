@@ -21,6 +21,7 @@ class EditProfileScreen extends StatefulWidget {
 class _EditProfileScreenState extends State<EditProfileScreen> {
   final _nameController = TextEditingController();
   final _phoneController = TextEditingController();
+  final _emailController = TextEditingController();
   final _formKey = GlobalKey<FormState>();
   bool _saving = false;
   bool _uploadingAvatar = false;
@@ -31,18 +32,30 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
     // Điền sẵn thông tin thật của tài khoản đang đăng nhập.
     final user = context.read<UserProvider>().user;
     _nameController.text = user?.name ?? '';
-    _phoneController.text = user?.phone ?? '';
+    _phoneController.text = RegistrationValidators.displayPhone(user?.phone ?? '');
+    _emailController.text = user?.email ?? '';
   }
 
   @override
   void dispose() {
     _nameController.dispose();
     _phoneController.dispose();
+    _emailController.dispose();
     super.dispose();
   }
 
   Future<void> _save() async {
-    if (_saving || !_formKey.currentState!.validate()) return;
+    if (_saving) return;
+    if (!_formKey.currentState!.validate()) {
+      final message = RegistrationValidators.name(_nameController.text) ??
+          RegistrationValidators.phone(_phoneController.text) ??
+          'Vui lòng kiểm tra lại thông tin.';
+      ScaffoldMessenger.of(context)
+        ..hideCurrentSnackBar()
+        ..showSnackBar(SnackBar(content: Text(message)));
+      return;
+    }
+    FocusManager.instance.primaryFocus?.unfocus();
     setState(() => _saving = true);
     final error = await context.read<UserProvider>().updateProfile(
           name: _nameController.text.trim(),
@@ -186,16 +199,18 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
                       validator: RegistrationValidators.phone,
                     ),
                     const SizedBox(height: 12),
-                    TextFormField(
-                      initialValue:
-                          context.read<UserProvider>().user?.email ?? '',
+                    AppTextField(
+                      compact: true,
+                      label: 'Địa chỉ Email',
+                      controller: _emailController,
+                      hintText: '',
+                      prefixIcon: Icons.mail_outline,
                       readOnly: true,
-                      decoration: const InputDecoration(
-                        labelText: 'Địa chỉ Email',
-                        prefixIcon: Icon(Icons.mail_outline),
-                        helperText: 'Email không thể thay đổi tại đây.',
-                      ),
                     ),
+                    const SizedBox(height: 6),
+                    Text('Email không thể thay đổi tại đây.',
+                        style: AppTypography.bodySm.copyWith(
+                            color: AppColors.onSurfaceVariant)),
                   ],
                 ),
               ),
