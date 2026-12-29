@@ -56,6 +56,7 @@ class _Transactions extends TransactionProvider {
     required String content,
     required double amount,
     required TransactionType type,
+    String? rawData,
   }) async {
     submittedCategoryId = financialCategoryId;
     submittedAmount = amount;
